@@ -3058,7 +3058,7 @@ func (mgr *SnapshotManager) GetWorkingSetContentManaged(snap *Snapshot) ([]byte,
 
 func (mgr *SnapshotManager) GetWorkingSetContentManagedContext(ctx context.Context, snap *Snapshot) ([]byte, func(), int64, bool, error) {
 	path := snap.GetWSPrivateContentFilePath()
-	if mgr.securityMode == SecurityModeFull {
+	if mgr.securityMode == SecurityModeFull || mgr.securityMode == SecurityModeFullDedup {
 		path = snap.GetWSContentFilePath()
 	}
 	if mgr.compression.WorkingSet {
@@ -3085,7 +3085,7 @@ func (mgr *SnapshotManager) GetWorkingSetContentSourcesManaged(snap *Snapshot) (
 }
 
 func (mgr *SnapshotManager) GetWorkingSetContentSourcesManagedContext(ctx context.Context, snap *Snapshot) (*WorkingSetContentSources, func(), error) {
-	if mgr.securityMode == SecurityModeFull {
+	if mgr.securityMode == SecurityModeFull || mgr.securityMode == SecurityModeFullDedup {
 		return nil, func() {}, nil
 	}
 

@@ -24,7 +24,7 @@ func streamsManager(t *testing.T, mode string, clean bool) (*SnapshotManager, *S
 	snap, err := mgr.InitSnapshot("streams-test", "test")
 	require.NoError(t, err)
 	path := snap.GetWSPrivateContentFilePath()
-	if mode == SecurityModeFull {
+	if mode == SecurityModeFull || mode == SecurityModeFullDedup {
 		path = snap.GetWSContentFilePath()
 	}
 	raw := bytes.Repeat([]byte{0x53, 0x19, 0x71, 0x27}, 4096*19)
@@ -174,4 +174,22 @@ func TestStreamsRejectOldConfiguration(t *testing.T) {
 	} {
 		require.Error(t, mgr.ConfigureCompression(cfg))
 	}
+}
+
+func TestFullDedupOracleUsesFullWorkingSet(t *testing.T) {
+	mgr, snap, store, raw, path := streamsManager(t, SecurityModeFullDedup, false)
+	require.Equal(t, snap.GetWSContentFilePath(), path)
+	sources, release, err := mgr.GetWorkingSetContentSourcesManagedContext(context.Background(), snap)
+	release()
+	require.NoError(t, err)
+	require.Nil(t, sources, "full-dedup must not use provenance-scoped private/shared sources")
+	require.NoError(t, os.Remove(workingSetZstdPayloadPath(path)))
+	require.NoError(t, os.Remove(workingSetZstdManifestPath(path)))
+	out, release, size, compressed, err := mgr.GetWorkingSetContentManagedContext(context.Background(), snap)
+	require.NoError(t, err)
+	require.True(t, compressed)
+	require.Positive(t, size)
+	require.Equal(t, raw, out)
+	release()
+	require.Equal(t, 8, store.rangeOpenCount())
 }

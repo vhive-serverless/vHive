@@ -99,7 +99,13 @@ func (r *statusRecorder) Flush() {
 	}
 }
 
+var requireWorkloadMetadata bool
+
 func handler(w http.ResponseWriter, r *http.Request) {
+	if requireWorkloadMetadata && (r.Header.Get("image") == "" || r.Header.Get("revision") == "") {
+		http.Error(w, "missing image or revision", http.StatusBadRequest)
+		return
+	}
 	log.Debugf("request received, image %s, revision %s", r.Header.Get("image"), r.Header.Get("revision"))
 	startTime := time.Now()
 
@@ -257,9 +263,11 @@ func main() {
 	isUPFEnabled := flag.Bool("upf", false, "Enable user-level page faults guest memory management")
 	isChunkingEnabled := flag.Bool("chunking", false, "Enable chunking for memory file uploads and downloads")
 	isMetricsMode := flag.Bool("metrics", false, "Calculate UPF metrics")
+	flag.BoolVar(&requireWorkloadMetadata, "requireWorkloadMetadata", false, "Require image and revision headers")
 	pinnedFuncNum := flag.Int("hn", 0, "Number of functions pinned in memory (IDs from 0 to X)")
 	isLazyMode := flag.Bool("lazy", false, "Enable lazy serving mode when UPFs are enabled")
 	isWSEnabled := flag.Bool("ws", false, "Enable working set pulling for UPFs in lazy mode")
+	fullDedupOracle := flag.Bool("fullDedupOracle", false, "Restore preassembled full-dedup oracle working sets; assembly cost and transient storage are excluded")
 	isWSCoalescing := flag.Bool("wsCoalescing", false, "Enable coalescing of working set pulls for multiple UPF-enabled VMs")
 	isWSRecording := flag.Bool("wsRecording", false, "Enable recording of working set pages accessed during function execution")
 	isWSCompression := flag.Bool("wsCompression", false, "Store coalesced private/full working sets as eight independent Zstd streams")
@@ -290,7 +298,10 @@ func main() {
 	if !snapshotting.IsValidSecurityMode(*security) {
 		log.Fatalf("Invalid snapshot security mode %q. Expected one of: %s", *security, snapshotting.SecurityModes)
 	}
-	if *security == snapshotting.SecurityModeFullDedup && *isWSCoalescing {
+	if *fullDedupOracle && (*security != snapshotting.SecurityModeFullDedup || !*isWSCoalescing || !*isWSCompression || !*isLazyMode || !*isUPFEnabled || !*isWSEnabled || *isWSRecording || *chunkSize != 4096) {
+		log.Fatal("-fullDedupOracle requires -security full-dedup -wsCoalescing -wsCompression -lazy -upf -ws -chunkSize 4096 and -wsRecording=false")
+	}
+	if *security == snapshotting.SecurityModeFullDedup && *isWSCoalescing && !*fullDedupOracle {
 		log.Fatal("full-dedup requires -wsCoalescing=false because coalesced working-set objects are revision-scoped")
 	}
 	if *isWSCompression && !*isWSCoalescing {
