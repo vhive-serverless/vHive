@@ -1,13 +1,13 @@
 module main
 
-go 1.19
+go 1.25.0
 
 replace github.com/vhive-serverless/vhive/function-images/tests/save_load_minio/proto => ../proto_gen
 
 require (
-	github.com/containerd/containerd v1.5.2
+	github.com/containerd/log v0.2.0
 	github.com/minio/minio-go/v7 v7.0.10
-	github.com/sirupsen/logrus v1.8.1
+	github.com/sirupsen/logrus v1.10.2
 	github.com/vhive-serverless/vhive/function-images/tests/save_load_minio/proto v0.0.0-00010101000000-000000000000
 	google.golang.org/grpc v1.54.0
 )
@@ -25,8 +25,8 @@ require (
 	github.com/rs/xid v1.2.1 // indirect
 	golang.org/x/crypto v0.0.0-20220315160706-3147a52a75dd // indirect
 	golang.org/x/net v0.8.0 // indirect
-	golang.org/x/sys v0.6.0 // indirect
-	golang.org/x/text v0.8.0 // indirect
+	golang.org/x/sys v0.13.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	google.golang.org/genproto v0.0.0-20230110181048-76db0878b65f // indirect
 	google.golang.org/protobuf v1.30.0 // indirect
 	gopkg.in/ini.v1 v1.57.0 // indirect
